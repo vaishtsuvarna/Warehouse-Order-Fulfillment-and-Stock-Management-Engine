@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Warehouse Dashboard</title>
+  <style>
+    /* ── palette ── */
+    :root {
+      --red:       #DB1A1A;
+      --bg:        #FFF6F6;
+      --teal:      #8CC7C4;
+      --dark-teal: #2C687B;
+      --white:     #ffffff;
+      --border:    #e2d9d9;
+      --text:      #1a1a1a;
+      --muted:     #6b6b6b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── header ── */
+    header {
+      background: var(--dark-teal);
+      color: var(--white);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 1.2rem; font-weight: 600; letter-spacing: 0.5px; }
+    header span { font-size: 0.8rem; opacity: 0.7; }
+
+    /* ── main layout ── */
+    main { padding: 2rem; max-width: 1100px; margin: 0 auto; }
+
+    /* ── action buttons ── */
+    .actions { display: flex; gap: 1rem; margin-bottom: 2rem; }
+    .btn {
+      padding: 0.6rem 1.4rem;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary   { background: var(--dark-teal); color: var(--white); }
+    .btn-secondary { background: var(--teal);      color: var(--white); }
+    .btn:disabled  { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── status bar ── */
+    #status-bar {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+      min-height: 1.2rem;
+    }
+
+    /* ── section heading ── */
+    .section-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--dark-teal);
+      margin-bottom: 1rem;
+    }
+
+    /* ── forecast table ── */
+    .table-wrap {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    thead { background: var(--dark-teal); color: var(--white); }
+    thead th { padding: 0.75rem 1rem; text-align: left; font-weight: 500; }
+    tbody tr { border-bottom: 1px solid var(--border); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #fdf0f0; }
+    tbody td { padding: 0.7rem 1rem; }
+
+    /* status badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-ok       { background: #e6f4f1; color: var(--dark-teal); }
+    .badge-restock  { background: #fff0d0; color: #a05c00; }
+    .badge-out      { background: #fdeaea; color: var(--red); }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
+    /* ── chatbot bubble ── */
+    #chat-bubble {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 999;
+    }
+
+    #chat-toggle {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--dark-teal);
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(44,104,123,0.35);
+      transition: transform 0.2s;
+    }
+    #chat-toggle:hover { transform: scale(1.08); }
+    #chat-toggle svg { width: 24px; height: 24px; fill: var(--white); }
+
+    #chat-window {
+      display: none;
+      position: absolute;
+      bottom: 64px;
+      right: 0;
+      width: 300px;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+      flex-direction: column;
+    }
+    #chat-window.open { display: flex; }
+
+    .chat-header {
+      background: var(--dark-teal);
+      color: var(--white);
+      padding: 0.75rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    #chat-messages {
+      flex: 1;
+      height: 260px;
+      overflow-y: auto;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 0.5rem 0.75rem;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      line-height: 1.4;
+    }
+    .msg-user { background: var(--dark-teal); color: var(--white); align-self: flex-end; border-bottom-right-radius: 2px; }
+    .msg-bot  { background: #f0f7f8; color: var(--text); align-self: flex-start; border-bottom-left-radius: 2px; }
+    .msg-hint { color: var(--muted); font-size: 0.75rem; align-self: center; font-style: italic; }
+
+    .chat-input-row {
+      display: flex;
+      border-top: 1px solid var(--border);
+    }
+    #chat-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      padding: 0.65rem 0.75rem;
+      font-size: 0.82rem;
+      background: var(--white);
+    }
+    #chat-send {
+      background: var(--teal);
+      border: none;
+      color: var(--white);
+      padding: 0 1rem;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+    #chat-send:hover { background: var(--dark-teal); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Warehouse Management Dashboard</h1>
+</header>
+
+<main>
+
+  <!-- action buttons -->
+  <div class="actions">
+    <button class="btn btn-primary" onclick="runEngine()">Run Engine</button>
+    <button class="btn btn-secondary" onclick="runForecast()">Generate Forecast</button>
+  </div>
+
+  <div id="status-bar"></div>
+
+  <!-- forecast table -->
+  <p class="section-title">Demand Forecast </p>
+  <div class="table-wrap">
+    {% if forecast_data %}
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Category</th>
+          <th>Stock</th>
+          <th>Last 30d Orders</th>
+          <th>Predicted 7d</th>
+          <th>Status</th>
+          <th>Recommendation</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in forecast_data %}
+        <tr>
+          <td>{{ row.product_name }}</td>
+          <td>{{ row.category }}</td>
+          <td>{{ row.current_stock }}</td>
+          <td>{{ row.orders_last_30d }}</td>
+          <td><strong>{{ row.predicted_next_7d }}</strong></td>
+          <td>
+            {% if row.stock_status == "SUFFICIENT" %}
+              <span class="badge badge-ok">Sufficient</span>
+            {% elif row.stock_status == "RESTOCK NEEDED" %}
+              <span class="badge badge-restock">Restock</span>
+            {% else %}
+              <span class="badge badge-out">Out of Stock</span>
+            {% endif %}
+          </td>
+          <td style="color: var(--muted); font-size:0.8rem;">{{ row.recommendation }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      No forecast yet — click <strong>Generate Forecast</strong> above.
+    </div>
+    {% endif %}
+  </div>
+
+</main>
+
+<!-- ── chatbot ── -->
+<div id="chat-bubble">
+  <div id="chat-window">
+    <div class="chat-header">Warehouse Assistant</div>
+    <div id="chat-messages">
+      <span class="msg-hint">Ask me about stock, forecasts, or restock needs</span>
+    </div>
+    <div class="chat-input-row">
+      <input id="chat-input" type="text" placeholder="Ask something..."
+             onkeydown="if(event.key==='Enter') sendChat()"/>
+      <button id="chat-send" onclick="sendChat()">Send</button>
+    </div>
+  </div>
+  <button id="chat-toggle" onclick="toggleChat()" title="Open assistant">
+    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M20 2H4a2 2 0 00-2 2v18l4-4h14a2 2 0 002-2V4a2 2 0 00-2-2z"/>
+    </svg>
+  </button>
+</div>
+
+<script>
+  function setStatus(msg, color='#6b6b6b') {
+    const el = document.getElementById('status-bar');
+    el.textContent = msg;
+    el.style.color = color;
+  }
+
+  async function runEngine() {
+    setStatus('Running fulfillment engine...');
+    const res  = await fetch('/api/run-engine', { method: 'POST' });
+    const data = await res.json();
+    if (data.error) { setStatus('Error: ' + data.error, '#DB1A1A'); return; }
+    setStatus(`Engine done — Fulfilled: ${data.fulfilled}, Partial: ${data.partial}, Rejected: ${data.rejected}`, '#2C687B');
+  }
+
+  async function runForecast() {
+    setStatus('Generating forecast (this may take ~20s)...');
+    const res  = await fetch('/api/run-forecast', { method: 'POST' });
+    const data = await res.json();
+    if (data.error) { setStatus('Error: ' + data.error, '#DB1A1A'); return; }
+    setStatus(`Forecast done — ${data.products_forecast} products forecasted.`, '#2C687B');
+    setTimeout(() => location.reload(), 1200);
+  }
+
+  function toggleChat() {
+    document.getElementById('chat-window').classList.toggle('open');
+  }
+
+  async function sendChat() {
+    const input = document.getElementById('chat-input');
+    const q     = input.value.trim();
+    if (!q) return;
+
+    appendMsg(q, 'user');
+    input.value = '';
+    appendMsg('Thinking...', 'bot');
+
+    const res  = await fetch('/api/chat', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ question: q }),
+    });
+    const data = await res.json();
+
+    // remove "Thinking..." bubble
+    const msgs = document.getElementById('chat-messages');
+    msgs.removeChild(msgs.lastChild);
+
+    appendMsg(data.answer || data.error, 'bot');
+  }
+
+  function appendMsg(text, who) {
+    const msgs = document.getElementById('chat-messages');
+    const div  = document.createElement('div');
+    div.className = `msg msg-${who}`;
+    div.textContent = text;
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+</script>
+
+</body>
+</html>
