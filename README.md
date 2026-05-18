@@ -125,7 +125,7 @@ Five charts connected to the CSV outputs across three pages:
 | Line — order volume over time | `fulfillment_report.csv` |
 | Scatter — quantity ordered vs revenue | `fulfillment_report.csv` |
 | Bar — low stock products by category | `stock_remaining.csv` + `products.csv` |
-| Line — predicted vs actual demand | `forecast.csv` |
+
 
 ---
 
